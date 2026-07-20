@@ -100,3 +100,127 @@ new Promise((resolve, reject) => {
       console.log("промис провалился");
     },
   );
+
+function delay(value, ms, shouldFail = false) {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      shouldFail
+        ? reject(new Error(`Ошибка при обработке: ${value}`))
+        : resolve(value);
+    }, ms);
+  });
+}
+
+delay(1, 500)
+  .then((result) => {
+    console.log("первый delay: ", result);
+    return delay(result + 1, 500, true);
+  })
+  .then((result) => {
+    console.log("второй delay: ", result);
+    return delay(result + 1, 500, true);
+  })
+  .then((result) => {
+    console.log("третий delay: ", result);
+  })
+.catch((error)=>{
+  console.log("Catch поймал ошибку:", error.message);
+})
+.finally(() => {
+    console.log("Finally выполняется всегда");
+  });
+
+const rundelay = async () => {
+  try {
+    let result = await delay(1, 500);
+    console.log("Первый delay:", result);
+
+    result = await delay(result + 1, 500, true);
+    console.log("Второй delay:", result);
+
+    result = await delay(result + 1, 500);
+    console.log("Третий delay:", result);
+  } catch (error) {
+    console.log("Catch поймал ошибку:", error.message);
+  } finally {
+    console.log("Finally выполнился всегда");
+  }
+};
+rundelay();
+
+async function processArray() {
+  const numbers = [1, 2, 3, 4];
+
+  const results = [];
+
+  for (const num of numbers) {
+    try {
+      const result = await delay(num, 500, Math.random() > 0.7);
+
+      results.push({
+        value: result,
+        error: null,
+      });
+    } catch (error) {
+      results.push({
+        value: null,
+        error: error.message,
+      });
+    }
+  }
+  return results;
+}
+processArray().then((result) => {
+  console.log(result);
+});
+
+async function start() {
+  try {
+    const result = await Promise.all([
+      delay("Первый", 1000),
+      delay("Второй", 500, true),
+      delay("Третий", 1500),
+      delay("Четвертый", 2000),
+    ]);
+
+    console.log(result);
+  } catch (error) {
+    console.log("Ошибка поймана:", error.message);
+  }
+}
+start();
+
+async function checkAll() {
+  const results = await Promise.allSettled([
+    delay("Первый", 1000),
+    delay("Второй", 500, true),
+    delay("Третий", 1500),
+    delay("Четвертый", 2000),
+  ]);
+
+  const succeeded = results
+    .filter(item => item.status === "fulfilled")
+    .map(item => item.value);
+
+  const failed = results
+    .filter(item => item.status === "rejected")
+    .map(item => item.reason.message);
+
+  console.log("succeeded:", succeeded);
+  console.log("failed:", failed);
+}
+
+checkAll();
+
+async function raceTest() {
+  try {
+    const result = await Promise.race([
+      delay("Данные", 2000),
+      delay("Таймаут", 500, true),
+    ]);
+    console.log(result);
+  } catch (error) {
+    console.log("Ошибка:", error.message);
+  }
+}
+raceTest();
